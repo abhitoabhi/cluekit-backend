@@ -48,8 +48,10 @@ def _get_candidate_models() -> List[str]:
     for alt in [
         "gemini-2.5-flash-lite",
         "gemini-2.5-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.5-flash",
+        "gemini-3.1-flash-lite",
         "gemini-flash-lite-latest",
-        "gemini-flash-latest",
     ]:
         if alt not in models:
             models.append(alt)
@@ -63,7 +65,7 @@ def _build_gen_config(model_name: str, *, system_instruction: Optional[str] = No
     }
     if system_instruction:
         kwargs["system_instruction"] = system_instruction
-    if "2.5" in model_name or "3." in model_name:
+    if "2.5" in model_name:
         kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
     return types.GenerateContentConfig(**kwargs)
 
@@ -198,7 +200,7 @@ class LLMService:
 
         contents.append(prompt)
 
-        last_err_str = ""
+        model_errors: List[str] = []
         for model_name in _get_candidate_models():
             try:
                 stream_res = await client.aio.models.generate_content_stream(
@@ -221,7 +223,7 @@ class LLMService:
                     return
             except Exception as err:
                 err_str = str(err)
-                last_err_str = f"[{model_name}] {err_str}"
+                model_errors.append(f"{model_name}: {err_str[:160]}")
                 print(f"[LLMService] Model {model_name} streaming error: {err_str}")
                 # If rate limited (429), model unavailable (404), or unsupported arg (400), try next candidate model
                 if any(code in err_str for code in ("429", "RESOURCE_EXHAUSTED", "404", "400", "INVALID_ARGUMENT")):
@@ -230,7 +232,8 @@ class LLMService:
                 yield f"Error generating answer: {err_str}"
                 return
 
-        if "429" in last_err_str or "RESOURCE_EXHAUSTED" in last_err_str:
-            yield "All models are currently rate-limited. Please retry in a moment."
+        joined_errors = " | ".join(model_errors)
+        if any(k in joined_errors for k in ("429", "RESOURCE_EXHAUSTED")):
+            yield f"Gemini quota/rate limit reached. Details: {joined_errors}"
         else:
-            yield f"Error generating answer: {last_err_str or 'No model returned a response.'}"
+            yield f"Error generating answer: {joined_errors or 'No model returned a response.'}"
