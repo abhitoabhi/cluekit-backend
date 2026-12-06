@@ -49,7 +49,8 @@ class Settings(BaseSettings):
 
     @property
     def effective_llm_key(self) -> str:
-        return self.LLM_API_KEY or self.GEMINI_API_KEY or ""
+        raw = self.LLM_API_KEY or self.GEMINI_API_KEY or ""
+        return raw.strip().strip('"').strip("'")
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
