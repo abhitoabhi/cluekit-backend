@@ -20,7 +20,7 @@ def test_electron_backend_end_to_end_flow(client: TestClient, user_a_token, user
     headers = {"Authorization": f"Bearer {user_a_token}"}
     res = client.get("/api/credits", headers=headers)
     assert res.status_code == 200
-    assert res.json()["remaining_seconds"] == 0
+    assert res.json()["remaining_seconds"] == 300
 
     # 2. Top-up 60 minutes (= 3600 seconds)
     topup_res = client.post(
@@ -29,7 +29,7 @@ def test_electron_backend_end_to_end_flow(client: TestClient, user_a_token, user
         headers=headers
     )
     assert topup_res.status_code == 200
-    assert topup_res.json()["remaining_seconds"] == 3600
+    assert topup_res.json()["remaining_seconds"] == 3900
 
     # 3. WebSocket connect (cluekitelectron main.js bridge)
     with client.websocket_connect(f"/ws/interview?token={user_a_token}") as ws:
@@ -37,7 +37,7 @@ def test_electron_backend_end_to_end_flow(client: TestClient, user_a_token, user
         ws.send_json({"type": "start_interview"})
         start_msg = ws.receive_json()
         assert start_msg["type"] == "interview_started"
-        assert start_msg["remaining_seconds"] == 3600
+        assert start_msg["remaining_seconds"] == 3900
 
         # 5. Send raw PCM audio chunks (microphone stream)
         ws.send_bytes(b"\x00" * 640)

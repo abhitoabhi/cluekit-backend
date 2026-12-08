@@ -9,10 +9,10 @@ from app.services.deepgram_service import DeepgramStreamService
 async def test_credit_service_full_flow():
     user_id = "test-service-user-001"
     
-    # 1. Initial balance is 0
+    # 1. Initial balance is 5 free trial minutes (300 seconds)
     balance = CreditService.get_user_balance(user_id)
-    assert balance["remaining_seconds"] == 0
-    assert balance["remaining_minutes"] == 0.0
+    assert balance["remaining_seconds"] == 300
+    assert balance["remaining_minutes"] == 5.0
 
     # 2. Add 30 minutes (stored as 30 in DB credits column → 1800 seconds internally)
     sec, mins = await CreditService.add_credits(
@@ -21,8 +21,8 @@ async def test_credit_service_full_flow():
         transaction_type="purchase",
         reference_id="tx_order_001"
     )
-    assert sec == 1800
-    assert mins == 30.0
+    assert sec == 2100
+    assert mins == 35.0
 
     # 3. Deduct 600 seconds (10 minutes)
     rem_sec, rem_mins = await CreditService.deduct_credits(
@@ -30,8 +30,8 @@ async def test_credit_service_full_flow():
         seconds_to_deduct=600,
         reference_id="sess_001"
     )
-    assert rem_sec == 1200
-    assert rem_mins == 20.0
+    assert rem_sec == 1500
+    assert rem_mins == 25.0
 
     # 4. Over-deduction: attempt to deduct 5000 seconds, balance must cap at 0 (never negative)
     final_sec, final_mins = await CreditService.deduct_credits(

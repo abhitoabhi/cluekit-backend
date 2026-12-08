@@ -21,8 +21,8 @@ def test_public_packages_and_config_and_checkout_page(client):
     res_pkg = client.get("/api/payments/packages")
     assert res_pkg.status_code == 200
     pkgs = res_pkg.json()
-    assert [p["minutes"] for p in pkgs] == [30, 60, 120, 300]
-    assert pkgs[0]["price_inr"] == 300.0
+    assert [p["minutes"] for p in pkgs] == [10, 30, 60, 150]
+    assert pkgs[0]["price_inr"] == 99.0
 
     res_cfg = client.get("/api/payments/config")
     assert res_cfg.status_code == 200
@@ -50,8 +50,8 @@ def test_create_order_validation_and_auth(client, user_a_token):
     data = res_ok.json()
     assert data["order_id"].startswith("order_mock_")
     assert data["minutes_requested"] == 60
-    assert data["amount_inr"] == 600.0
-    assert data["amount_paise"] == 60000
+    assert data["amount_inr"] == 449.0
+    assert data["amount_paise"] == 44900
     assert data["is_mock"] is True
 
 
@@ -124,7 +124,7 @@ def test_real_razorpay_hmac_verification_and_tamper_rejection(client, user_a_tok
     headers_b = {"Authorization": f"Bearer {user_b_token}"}
 
     with patch("app.services.payment_service.razorpay.Client", return_value=mock_rzp_client):
-        order = client.post("/api/payments/create-order", json={"package_minutes": 120}, headers=headers_a).json()
+        order = client.post("/api/payments/create-order", json={"package_minutes": 150}, headers=headers_a).json()
 
     assert order["order_id"] == "order_RZP_999"
     assert order["is_mock"] is False
@@ -166,7 +166,7 @@ def test_real_razorpay_hmac_verification_and_tamper_rejection(client, user_a_tok
         headers=headers_a,
     )
     assert ok_res.status_code == 200
-    assert ok_res.json()["remaining_minutes"] == 120.0
+    assert ok_res.json()["remaining_minutes"] == 155.0
 
 
 def test_razorpay_webhook_backup_fulfillment_and_idempotency(client, user_a_token):
@@ -193,13 +193,13 @@ def test_razorpay_webhook_backup_fulfillment_and_idempotency(client, user_a_toke
     wh_res = client.post("/api/payments/webhook", content=body, headers={"X-Razorpay-Signature": sig})
     assert wh_res.status_code == 200
     assert wh_res.json()["status"] == "credited"
-    assert client.get("/api/credits", headers=headers_a).json()["remaining_minutes"] == 30.0
+    assert client.get("/api/credits", headers=headers_a).json()["remaining_minutes"] == 35.0
 
     # Duplicate webhook is idempotent
     wh_dup = client.post("/api/payments/webhook", content=body, headers={"X-Razorpay-Signature": sig})
     assert wh_dup.status_code == 200
     assert wh_dup.json()["status"] == "already_verified"
-    assert client.get("/api/credits", headers=headers_a).json()["remaining_minutes"] == 30.0
+    assert client.get("/api/credits", headers=headers_a).json()["remaining_minutes"] == 35.0
 
     # Subsequent client /verify call is also idempotent (still 30 minutes)
     client_sig = _sign_razorpay_payment("order_WH_001", "pay_WH_1", "super_secret_rzp_key")
@@ -214,4 +214,4 @@ def test_razorpay_webhook_backup_fulfillment_and_idempotency(client, user_a_toke
     )
     assert v_res.status_code == 200
     assert v_res.json()["minutes_added"] == 0
-    assert v_res.json()["remaining_minutes"] == 30.0
+    assert v_res.json()["remaining_minutes"] == 35.0

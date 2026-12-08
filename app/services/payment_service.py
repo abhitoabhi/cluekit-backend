@@ -19,29 +19,37 @@ if "payment_orders" not in _in_memory_db:
 _order_locks: Dict[str, asyncio.Lock] = {}
 
 CREDIT_PACKAGES: Dict[int, Dict[str, Any]] = {
+    10: {
+        "minutes": 10,
+        "price_inr": 99.0,
+        "original_price_inr": 199.0,
+        "name": "Trial Pack",
+        "badge": "50% OFF • Try Live",
+        "description": "10 minutes — low-risk starter to test live",
+    },
     30: {
         "minutes": 30,
+        "price_inr": 249.0,
+        "original_price_inr": 499.0,
         "name": "Starter Pack",
-        "badge": None,
+        "badge": "50% OFF • Save 16%",
         "description": "30 minutes of live AI interview copilot",
     },
     60: {
         "minutes": 60,
-        "name": "Standard Pack",
-        "badge": "Most Popular",
-        "description": "60 minutes of live AI interview copilot",
-    },
-    120: {
-        "minutes": 120,
+        "price_inr": 449.0,
+        "original_price_inr": 899.0,
         "name": "Pro Pack",
-        "badge": "Best Value",
-        "description": "120 minutes for multiple technical rounds",
+        "badge": "Most Popular",
+        "description": "60 minutes — full 1-hour interview",
     },
-    300: {
-        "minutes": 300,
-        "name": "Career Pass",
-        "badge": "Heavy Prep",
-        "description": "300 minutes for full interview season",
+    150: {
+        "minutes": 150,
+        "price_inr": 999.0,
+        "original_price_inr": 1999.0,
+        "name": "Season Pass",
+        "badge": "Best Value • Save 33%",
+        "description": "150 minutes for full interview season",
     },
 }
 
@@ -64,16 +72,17 @@ def _is_real_razorpay_configured() -> bool:
 class PaymentService:
     @staticmethod
     def get_packages() -> List[Dict[str, Any]]:
-        """Returns available credit packages with dynamically computed INR prices."""
-        rate = float(settings.PRICE_PER_MINUTE_INR or 10.0)
+        """Returns available credit packages with tiered INR prices & New Year offer."""
         packages = []
         for minutes in sorted(CREDIT_PACKAGES.keys()):
             pkg = CREDIT_PACKAGES[minutes]
+            price_inr = float(pkg["price_inr"])
             packages.append({
                 "minutes": minutes,
                 "name": pkg["name"],
-                "price_inr": round(minutes * rate, 2),
-                "price_per_minute_inr": rate,
+                "price_inr": price_inr,
+                "original_price_inr": float(pkg.get("original_price_inr", price_inr * 2)),
+                "price_per_minute_inr": round(price_inr / minutes, 2),
                 "badge": pkg["badge"],
                 "description": pkg["description"],
             })
@@ -183,7 +192,7 @@ class PaymentService:
             )
 
         pkg = CREDIT_PACKAGES[minutes]
-        amount_inr = float(minutes * float(settings.PRICE_PER_MINUTE_INR or 10.0))
+        amount_inr = float(pkg["price_inr"])
         amount_paise = int(round(amount_inr * 100))
         is_mock = True
         gateway_order_id = f"order_mock_{uuid.uuid4().hex[:14]}"

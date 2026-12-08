@@ -57,7 +57,7 @@ class CreditService:
         # Fetch profile from DB
         profile = SupabaseService.get_profile(user_id, access_token=access_token, email=email)
         if not profile:
-            profile = SupabaseService.ensure_profile(user_id, access_token=access_token, email=email, initial_credits=0)
+            profile = SupabaseService.ensure_profile(user_id, access_token=access_token, email=email, initial_credits=5)
 
         remaining_seconds, remaining_minutes = extract_credits_from_dict(profile)
 
