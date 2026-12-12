@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     email TEXT NOT NULL,
     name TEXT,
-    credits INTEGER NOT NULL DEFAULT 0 CHECK (credits >= 0),
+    credits INTEGER NOT NULL DEFAULT 5 CHECK (credits >= 0),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -43,7 +43,7 @@ BEGIN
     new.id,
     new.email,
     COALESCE(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', split_part(new.email, '@', 1)),
-    0
+    5
   )
   ON CONFLICT (id) DO UPDATE SET
     email = EXCLUDED.email,
