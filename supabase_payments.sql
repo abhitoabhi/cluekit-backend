@@ -42,3 +42,10 @@ CREATE POLICY "Users can read own payment orders" ON public.payment_orders
 DROP POLICY IF EXISTS "Users can read own credit transactions" ON public.credit_transactions;
 CREATE POLICY "Users can read own credit transactions" ON public.credit_transactions
     FOR SELECT USING (auth.uid() = user_id);
+
+-- Grant table privileges to Supabase roles (required for SQL-created tables)
+GRANT USAGE ON SCHEMA public TO postgres, anon, authenticated, service_role;
+GRANT ALL ON TABLE public.payment_orders TO postgres, service_role;
+GRANT SELECT ON TABLE public.payment_orders TO authenticated;
+GRANT ALL ON TABLE public.credit_transactions TO postgres, service_role;
+GRANT SELECT ON TABLE public.credit_transactions TO authenticated;
